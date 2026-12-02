@@ -60,13 +60,46 @@
             android:textColor="#888899" />
     </LinearLayout>
 
+    <!-- Zero-Shame Low-Energy Micro-Wins Presets -->
+    <LinearLayout
+        android:id="@+id/micro_wins_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp"
+        android:background="#10101A"
+        app:layout_constraintTop_toBottomOf="@id/tabs_layout">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🌱 Quick Micro-Wins (Zero Shame — Start Tiny)"
+            android:textColor="#9A9AB8"
+            android:textSize="11.5sp"
+            android:layout_marginBottom="6dp" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/micro_wins_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/items_recycler_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:padding="16dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/tabs_layout"
+        app:layout_constraintTop_toBottomOf="@id/micro_wins_section"
         app:layout_constraintBottom_toTopOf="@id/add_item_container" />
 
     <LinearLayout

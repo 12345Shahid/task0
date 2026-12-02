@@ -13,21 +13,19 @@
         <header>
             <div class="header-content">
                 <h1>Mind Anchor</h1>
-                <p class="subtitle">A safe space for focus and memory.</p>
+                <p class="subtitle">A safe space for focus &amp; calm.</p>
             </div>
             <button id="grounding-btn" class="grounding-btn" aria-label="Grounding Exercises">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span>Ground Me</span>
+                <span>🌿 Breathe</span>
             </button>
         </header>
 
         <main>
-            <!-- Study Timer Section -->
+            <!-- Forgiving Study Timer + Ambient Soundscapes -->
             <section class="card timer-section">
                 <h2>Forgiving Focus</h2>
-                <p class="section-desc">Take your time. No penalties.</p>
-                
-                <!-- Custom duration input -->
+                <p class="section-desc">Take your time. No streaks or penalties.</p>
+
                 <div class="timer-duration-row">
                     <label for="timer-minutes-input">Session Length (minutes):</label>
                     <input type="number" id="timer-minutes-input" value="25" min="1" max="120" class="timer-minutes-input">
@@ -37,6 +35,15 @@
                 <div class="timer-controls">
                     <button id="timer-toggle-btn" class="btn primary-btn">Start Session</button>
                     <button id="timer-reset-btn" class="btn secondary-btn">Reset</button>
+                </div>
+
+                <!-- Offline Web Audio Soundscapes -->
+                <div class="soundscape-bar">
+                    <span class="sound-label">🎧 Sound:</span>
+                    <button class="sound-chip active" data-sound="off">Off</button>
+                    <button class="sound-chip" data-sound="rain">🌧️ Rain</button>
+                    <button class="sound-chip" data-sound="brown">🌊 Brown</button>
+                    <button class="sound-chip" data-sound="calm">🍃 Calm</button>
                 </div>
             </section>
 
@@ -53,11 +60,26 @@
                 <p id="mood-selected-label" class="mood-label-display" style="display:none;"></p>
             </section>
 
+            <!-- Worry Box Section -->
+            <section class="card worry-section">
+                <h2>📦 Worry Box</h2>
+                <p class="section-desc">Park anxious thoughts here so your mind can rest now.</p>
+
+                <div class="log-input-group">
+                    <input type="text" id="worry-input" placeholder="What is worrying you right now?" autocomplete="off">
+                    <button id="worry-save-btn" class="btn primary-btn">Park It</button>
+                </div>
+
+                <div class="worry-list" id="worry-list">
+                    <!-- Worries injected via JS -->
+                </div>
+            </section>
+
             <!-- Anchor Log Section -->
             <section class="card anchor-section">
                 <h2>Anchor Log</h2>
                 <p class="section-desc">Quickly record what you did so you don't forget.</p>
-                
+
                 <div class="log-input-group">
                     <input type="text" id="log-input" placeholder="What did you just study or do?" autocomplete="off">
                     <button id="log-submit-btn" class="btn primary-btn">Anchor</button>
@@ -80,14 +102,25 @@
                     <!-- Thoughts injected via JS -->
                 </div>
             </section>
-
         </main>
 
-        <!-- Grounding Modal -->
+        <!-- Upgraded Animated Breathing & Grounding Modal -->
         <div id="grounding-modal" class="modal hidden">
             <div class="modal-content">
+                <div class="breath-mode-row">
+                    <button class="breath-mode-btn active" data-pattern="box">Box (4-4-4-4)</button>
+                    <button class="breath-mode-btn" data-pattern="478">Relax (4-7-8)</button>
+                </div>
+
+                <div class="breathing-circle-container">
+                    <div id="breathing-circle" class="breathing-circle-dynamic">
+                        <span id="breathing-countdown" class="breathing-countdown">4</span>
+                    </div>
+                </div>
+
                 <p id="grounding-text" class="breathing-text">Breathe In...</p>
-                <div id="grounding-steps" class="hidden">
+
+                <div id="grounding-steps" class="grounding-steps-card">
                     <p class="steps-title">5-4-3-2-1 Grounding</p>
                     <ul>
                         <li>5 things you can SEE</li>
@@ -97,7 +130,8 @@
                         <li>1 thing you can TASTE</li>
                     </ul>
                 </div>
-                <button id="close-modal-btn" class="btn secondary-btn">I feel better</button>
+
+                <button id="close-modal-btn" class="btn secondary-btn" style="margin-top: 16px;">I feel better</button>
             </div>
         </div>
     </div>

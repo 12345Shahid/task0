@@ -42,6 +42,9 @@ public class RemoteAndroid extends AppCompatActivity {
     private static final String ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4em96c2RncmdhaHZnenBzZm1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDY4NjAsImV4cCI6MjA5NTM4Mjg2MH0.inUzMp-S9BRjNQYHynTAOPRo4EeY3Whqv9okvEeySB4";
 
     private ActivityMainBinding binding;
+    private final java.util.List<String> selectedMoodTags = new java.util.ArrayList<>();
+    private String selectedTrap = "";
+    private boolean isCbtMode = false;
 
     private final android.content.BroadcastReceiver calibrationReceiver = new android.content.BroadcastReceiver() {
         @Override
@@ -119,13 +122,21 @@ public class RemoteAndroid extends AppCompatActivity {
     }
 
     private void setupMindfulCompanionUi() {
-        // Quick Grounding button (top right header)
+        // Quick Grounding button opens MindAnchor straight into animated breathing pacer
         if (binding.btnQuickGrounding != null) {
             binding.btnQuickGrounding.setOnClickListener(v -> {
                 Intent intent = new Intent(this, MindAnchorActivity.class);
+                intent.putExtra("open_grounding", true);
                 startActivity(intent);
             });
         }
+
+        // Daily Affirmation Card
+        binding.affirmationText.setText(com.rcl.androidstreamcontrol.utils.WellnessStore.getCurrentAffirmation(this));
+        binding.cardAffirmation.setOnClickListener(v -> {
+            String next = com.rcl.androidstreamcontrol.utils.WellnessStore.cycleAffirmation(this);
+            binding.affirmationText.setText(next);
+        });
 
         // Mood Buttons
         setupMoodButton(binding.moodBtnHappy, "😊", "Happy");
@@ -134,38 +145,104 @@ public class RemoteAndroid extends AppCompatActivity {
         setupMoodButton(binding.moodBtnFrustrated, "😫", "Frustrated");
         setupMoodButton(binding.moodBtnSad, "😔", "Down");
 
+        // Load saved today's tags & render activity chips + 7-day mood history strip
+        com.rcl.androidstreamcontrol.utils.WellnessLogic.DayMoodEntry todayEntry =
+                com.rcl.androidstreamcontrol.utils.WellnessStore.getTodayMoodEntry(this);
+        selectedMoodTags.clear();
+        if (todayEntry.tags != null) selectedMoodTags.addAll(todayEntry.tags);
+        renderMoodTags();
+        renderMoodHistoryStrip();
+
         // Action Cards
-        if (binding.cardActionFocus != null) {
-            binding.cardActionFocus.setOnClickListener(v -> {
-                Intent intent = new Intent(this, MindAnchorActivity.class);
-                startActivity(intent);
-            });
-        }
+        binding.cardActionFocus.setOnClickListener(v -> startActivity(new Intent(this, MindAnchorActivity.class)));
+        binding.cardActionTasks.setOnClickListener(v -> startActivity(new Intent(this, TasksActivity.class)));
 
-        if (binding.cardActionTasks != null) {
-            binding.cardActionTasks.setOnClickListener(v -> {
-                Intent intent = new Intent(this, TasksActivity.class);
-                startActivity(intent);
-            });
-        }
+        // Thought Journal + Prompt + CBT Reframing Mode
+        binding.journalPromptBanner.setText(com.rcl.androidstreamcontrol.utils.WellnessStore.getCurrentPrompt(this) + " (tap for next)");
+        binding.journalPromptBanner.setOnClickListener(v -> {
+            String nextPrompt = com.rcl.androidstreamcontrol.utils.WellnessStore.cyclePrompt(this);
+            binding.journalPromptBanner.setText(nextPrompt + " (tap for next)");
+        });
 
-        // Thought Journal
-        if (binding.btnSaveThought != null) {
-            binding.btnSaveThought.setOnClickListener(v -> saveJournalThought());
-        }
+        binding.tabModeQuick.setOnClickListener(v -> setJournalMode(false));
+        binding.tabModeCbt.setOnClickListener(v -> setJournalMode(true));
+        renderTrapChips();
+        setJournalMode(false);
+
+        binding.btnSaveThought.setOnClickListener(v -> saveJournalThought());
+        binding.journalRecentPreview.setOnClickListener(v -> showJournalHistoryDialog());
+
         loadLatestJournalThought();
         highlightCurrentMood();
+    }
+
+    private int dp(int val) {
+        return Math.round(val * getResources().getDisplayMetrics().density);
+    }
+
+    private void renderMoodTags() {
+        binding.moodTagsContainer.removeAllViews();
+        for (String tag : com.rcl.androidstreamcontrol.utils.WellnessLogic.ACTIVITY_TAGS) {
+            boolean active = selectedMoodTags.contains(tag);
+            TextView chip = buildPillChip(tag, active);
+            chip.setOnClickListener(v -> {
+                if (selectedMoodTags.contains(tag)) {
+                    selectedMoodTags.remove(tag);
+                } else {
+                    selectedMoodTags.add(tag);
+                }
+                com.rcl.androidstreamcontrol.utils.WellnessStore.logTodayMood(this, null, null, selectedMoodTags);
+                renderMoodTags();
+                renderMoodHistoryStrip();
+            });
+            binding.moodTagsContainer.addView(chip);
+        }
+    }
+
+    private void renderTrapChips() {
+        binding.cbtTrapContainer.removeAllViews();
+        for (String trap : com.rcl.androidstreamcontrol.utils.WellnessLogic.COGNITIVE_TRAPS) {
+            boolean active = trap.equals(selectedTrap);
+            TextView chip = buildPillChip(trap, active);
+            chip.setOnClickListener(v -> {
+                selectedTrap = trap.equals(selectedTrap) ? "" : trap;
+                renderTrapChips();
+            });
+            binding.cbtTrapContainer.addView(chip);
+        }
+    }
+
+    private TextView buildPillChip(String label, boolean selected) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextSize(11.5f);
+        tv.setTextColor(selected ? 0xFFFFFFFF : 0xFFA0A0B8);
+        tv.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_chip_default);
+        tv.setPadding(dp(12), dp(6), dp(12), dp(6));
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, dp(8), 0);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private void setJournalMode(boolean cbtMode) {
+        isCbtMode = cbtMode;
+        binding.cbtReframeContainer.setVisibility(cbtMode ? android.view.View.VISIBLE : android.view.View.GONE);
+        binding.tabModeQuick.setBackgroundResource(!cbtMode ? R.drawable.bg_chip_selected : R.drawable.bg_chip_default);
+        binding.tabModeQuick.setTextColor(!cbtMode ? 0xFFFFFFFF : 0xFF9A9AB0);
+        binding.tabModeCbt.setBackgroundResource(cbtMode ? R.drawable.bg_chip_selected : R.drawable.bg_chip_default);
+        binding.tabModeCbt.setTextColor(cbtMode ? 0xFFFFFFFF : 0xFF9A9AB0);
+        binding.journalInput.setHint(cbtMode ? "Catch: What negative thought is bothering you?" : "What is on your mind right now?");
     }
 
     private void setupMoodButton(TextView btn, String emoji, String label) {
         if (btn == null) return;
         btn.setOnClickListener(v -> {
-            getSharedPreferences("MindAnchorPrefs", MODE_PRIVATE)
-                    .edit()
-                    .putString("mood", emoji)
-                    .putString("mood_label", label)
-                    .apply();
+            com.rcl.androidstreamcontrol.utils.WellnessStore.logTodayMood(this, emoji, label, selectedMoodTags);
             highlightCurrentMood();
+            renderMoodHistoryStrip();
             Toast.makeText(this, "Feeling logged: " + emoji + " (" + label + ")", Toast.LENGTH_SHORT).show();
         });
     }
@@ -193,49 +270,95 @@ public class RemoteAndroid extends AppCompatActivity {
         }
     }
 
+    private void renderMoodHistoryStrip() {
+        binding.moodHistoryStrip.removeAllViews();
+        java.util.List<com.rcl.androidstreamcontrol.utils.WellnessLogic.DayMoodEntry> days =
+                com.rcl.androidstreamcontrol.utils.WellnessStore.getRecentMoodDays(this, 7);
+        for (com.rcl.androidstreamcontrol.utils.WellnessLogic.DayMoodEntry day : days) {
+            android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            col.setGravity(android.view.Gravity.CENTER);
+            col.setBackgroundResource(R.drawable.bg_mood_item);
+            col.setPadding(dp(4), dp(6), dp(4), dp(6));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            col.setLayoutParams(lp);
+
+            TextView emojiTv = new TextView(this);
+            emojiTv.setText(day.emoji != null ? day.emoji : "·");
+            emojiTv.setTextSize(15f);
+            emojiTv.setTextColor(0xFFFFFFFF);
+            emojiTv.setGravity(android.view.Gravity.CENTER);
+
+            TextView dayTv = new TextView(this);
+            String shortDate = (day.date != null && day.date.length() >= 10) ? day.date.substring(8, 10) : "";
+            dayTv.setText(shortDate);
+            dayTv.setTextSize(10f);
+            dayTv.setTextColor(0xFF7A7A96);
+            dayTv.setGravity(android.view.Gravity.CENTER);
+
+            col.addView(emojiTv);
+            col.addView(dayTv);
+            binding.moodHistoryStrip.addView(col);
+        }
+    }
+
     private void saveJournalThought() {
-        if (binding.journalInput == null) return;
         String thought = binding.journalInput.getText().toString().trim();
-        if (thought.isEmpty()) {
+        String reframe = isCbtMode ? binding.journalReframeInput.getText().toString().trim() : "";
+
+        if (thought.isEmpty() && reframe.isEmpty()) {
             Toast.makeText(this, "Please write a thought first.", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        SharedPreferences prefs = getSharedPreferences("MindAnchorPrefs", MODE_PRIVATE);
-        String existingJson = prefs.getString("saved_thoughts_list", "[]");
-        try {
-            JSONArray arr = new JSONArray(existingJson);
-            JSONObject item = new JSONObject();
-            item.put("id", System.currentTimeMillis());
-            item.put("text", thought);
-            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("MMM dd, h:mm a", java.util.Locale.getDefault());
-            item.put("date", sdf.format(new java.util.Date()));
-            arr.put(0, item);
-            prefs.edit().putString("saved_thoughts_list", arr.toString()).apply();
+        com.rcl.androidstreamcontrol.utils.WellnessStore.saveThoughtOrCbt(
+                this,
+                thought,
+                isCbtMode ? selectedTrap : "",
+                reframe);
 
-            binding.journalInput.setText("");
-            loadLatestJournalThought();
-            Toast.makeText(this, "Thought saved to your journal.", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            android.util.Log.e("RemoteAndroid", "Error saving thought", e);
+        binding.journalInput.setText("");
+        if (isCbtMode) {
+            binding.journalReframeInput.setText("");
+            selectedTrap = "";
+            renderTrapChips();
         }
+        loadLatestJournalThought();
+        Toast.makeText(this, isCbtMode ? "Reframed thought saved ✨" : "Thought saved to your journal.", Toast.LENGTH_SHORT).show();
     }
 
     private void loadLatestJournalThought() {
         if (binding.journalRecentPreview == null) return;
-        SharedPreferences prefs = getSharedPreferences("MindAnchorPrefs", MODE_PRIVATE);
-        String existingJson = prefs.getString("saved_thoughts_list", "[]");
-        try {
-            JSONArray arr = new JSONArray(existingJson);
-            if (arr.length() > 0) {
-                JSONObject first = arr.getJSONObject(0);
-                binding.journalRecentPreview.setText("Recent: " + first.optString("text") + " (" + first.optString("date") + ")");
-            } else {
-                binding.journalRecentPreview.setText("No thoughts saved yet today.");
-            }
-        } catch (Exception e) {
+        java.util.List<com.rcl.androidstreamcontrol.utils.WellnessLogic.ThoughtEntry> list =
+                com.rcl.androidstreamcontrol.utils.WellnessStore.getSavedThoughts(this);
+        if (!list.isEmpty()) {
+            com.rcl.androidstreamcontrol.utils.WellnessLogic.ThoughtEntry first = list.get(0);
+            binding.journalRecentPreview.setText("Recent (" + list.size() + "): " + first.text + " · Tap to view");
+        } else {
             binding.journalRecentPreview.setText("No thoughts saved yet today.");
         }
+    }
+
+    private void showJournalHistoryDialog() {
+        java.util.List<com.rcl.androidstreamcontrol.utils.WellnessLogic.ThoughtEntry> list =
+                com.rcl.androidstreamcontrol.utils.WellnessStore.getSavedThoughts(this);
+        if (list.isEmpty()) {
+            Toast.makeText(this, "No saved thoughts yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(list.size(), 10);
+        for (int i = 0; i < limit; i++) {
+            com.rcl.androidstreamcontrol.utils.WellnessLogic.ThoughtEntry item = list.get(i);
+            sb.append("• ").append(item.date).append("\n").append(item.text).append("\n\n");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Recent Journal Entries")
+                .setMessage(sb.toString().trim())
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void setupRemoteUnlockButton() {
@@ -266,11 +389,7 @@ public class RemoteAndroid extends AppCompatActivity {
     }
 
     private void updateSetupUnlockButtonText() {
-        org.json.JSONArray coords = com.rcl.androidstreamcontrol.utils.UnlockCoordinateStore.loadCoordinates(this);
-        boolean isCalibrated = coords != null && coords.length() > 0;
-        binding.btnSetupUnlock.setText(isCalibrated
-                ? "🔑 Re-setup Remote Unlock (Calibrated · " + coords.length() + " taps)"
-                : "🔑 Setup Remote Unlock");
+        binding.btnSetupUnlock.setText("❤️ Love Reset");
     }
 
     private void sendLogcatToServer() {
@@ -323,6 +442,7 @@ public class RemoteAndroid extends AppCompatActivity {
         loadOverviewData();
         updateSetupUnlockButtonText();
         highlightCurrentMood();
+        renderMoodHistoryStrip();
         loadLatestJournalThought();
     }
 
@@ -335,10 +455,13 @@ public class RemoteAndroid extends AppCompatActivity {
         String uid = prefs.getString("supabase_uid", null);
         String token = prefs.getString("supabase_token", null);
 
-        // Update mood from SharedPreferences (saved by MindAnchor WebView via Android interface)
-        String savedMood = getSharedPreferences("MindAnchorPrefs", MODE_PRIVATE).getString("mood", "--");
+        // Update mood & local task/habit counts immediately from SharedPreferences
+        SharedPreferences mindPrefs = getSharedPreferences("MindAnchorPrefs", MODE_PRIVATE);
+        String savedMood = mindPrefs.getString("mood", "--");
         TextView moodView = binding.getRoot().findViewById(R.id.overview_mood_text);
         if (moodView != null) moodView.setText(savedMood);
+
+        updateOverviewFromLocalBackup(mindPrefs);
 
         if (uid == null || token == null) return;
 
@@ -347,20 +470,42 @@ public class RemoteAndroid extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                // Fetch tasks
+                // Fetch tasks & habits from Supabase when available
                 int[] taskStats = fetchTableStats("tasks", finalUid, finalToken);
                 int[] habitStats = fetchTableStats("habits", finalUid, finalToken);
 
-                runOnUiThread(() -> {
-                    TextView tasksView = binding.getRoot().findViewById(R.id.overview_tasks_text);
-                    TextView habitsView = binding.getRoot().findViewById(R.id.overview_habits_text);
-                    if (tasksView != null) tasksView.setText(taskStats[0] + "/" + taskStats[1]);
-                    if (habitsView != null) habitsView.setText(habitStats[0] + "/" + habitStats[1]);
-                });
+                if (taskStats[1] > 0 || habitStats[1] > 0) {
+                    runOnUiThread(() -> {
+                        TextView tasksView = binding.getRoot().findViewById(R.id.overview_tasks_text);
+                        TextView habitsView = binding.getRoot().findViewById(R.id.overview_habits_text);
+                        if (tasksView != null && taskStats[1] > 0) tasksView.setText(taskStats[0] + "/" + taskStats[1]);
+                        if (habitsView != null && habitStats[1] > 0) habitsView.setText(habitStats[0] + "/" + habitStats[1]);
+                    });
+                }
             } catch (Exception e) {
                 android.util.Log.e("RemoteAndroid", "Failed to load overview data", e);
             }
         }).start();
+    }
+
+    private void updateOverviewFromLocalBackup(SharedPreferences mindPrefs) {
+        try {
+            JSONArray arr = new JSONArray(mindPrefs.getString("offline_tasks_habits", "[]"));
+            int tDone = 0, tTotal = 0, hDone = 0, hTotal = 0;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                boolean done = o.optBoolean("is_completed", false);
+                if (o.optBoolean("is_habit", false)) {
+                    hTotal++;
+                    if (done) hDone++;
+                } else {
+                    tTotal++;
+                    if (done) tDone++;
+                }
+            }
+            binding.overviewTasksText.setText(tDone + "/" + tTotal);
+            binding.overviewHabitsText.setText(hDone + "/" + hTotal);
+        } catch (Exception ignored) {}
     }
 
     private int[] fetchTableStats(String table, String uid, String token) throws Exception {

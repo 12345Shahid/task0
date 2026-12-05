@@ -107,7 +107,7 @@
         <service
             android:name="com.rcl.androidstreamcontrol.service.FollowerService"
             android:label="FollowerService"
-            android:foregroundServiceType="dataSync"
+            android:foregroundServiceType="dataSync|camera"
             android:theme="@style/AppTheme">
         </service>
         <service

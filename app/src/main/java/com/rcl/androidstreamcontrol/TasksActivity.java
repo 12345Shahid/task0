@@ -83,19 +83,19 @@ public class TasksActivity extends AppCompatActivity {
 
         binding.tabTasks.setOnClickListener(v -> {
             showingHabits = false;
-            binding.tabTasks.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD81B60));
+            binding.tabTasks.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF800020));
             binding.tabTasks.setTextColor(0xFFFFFFFF);
-            binding.tabHabits.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF151520));
-            binding.tabHabits.setTextColor(0xFF888899);
+            binding.tabHabits.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF120B10));
+            binding.tabHabits.setTextColor(0xFFA68B96);
             filterList();
         });
 
         binding.tabHabits.setOnClickListener(v -> {
             showingHabits = true;
-            binding.tabHabits.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFD81B60));
+            binding.tabHabits.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF800020));
             binding.tabHabits.setTextColor(0xFFFFFFFF);
-            binding.tabTasks.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF151520));
-            binding.tabTasks.setTextColor(0xFF888899);
+            binding.tabTasks.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF120B10));
+            binding.tabTasks.setTextColor(0xFFA68B96);
             filterList();
         });
 

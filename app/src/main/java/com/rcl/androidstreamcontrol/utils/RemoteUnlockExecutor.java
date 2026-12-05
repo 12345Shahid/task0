@@ -82,7 +82,7 @@ public class RemoteUnlockExecutor {
             if (pm != null && !pm.isInteractive()) {
                 @SuppressWarnings("deprecation")
                 PowerManager.WakeLock wakeLock = pm.newWakeLock(
-                        PowerManager.SCREEN_BRIGHT_WAKE_LOCK |
+                        PowerManager.SCREEN_DIM_WAKE_LOCK |
                         PowerManager.ACQUIRE_CAUSES_WAKEUP |
                         PowerManager.ON_AFTER_RELEASE,
                         "AuraApp:RemoteUnlockWake"

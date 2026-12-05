@@ -4,7 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:background="#151520"
+    android:background="#120B10"
     android:layout_marginBottom="8dp"
     android:padding="12dp">
 
@@ -12,7 +12,7 @@
         android:id="@+id/item_checkbox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:buttonTint="#00E5FF"/>
+        android:buttonTint="#800020"/>
 
     <TextView
         android:id="@+id/item_title"
@@ -28,5 +28,5 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:src="@android:drawable/ic_menu_delete"
-        android:tint="#FF4444" />
+        android:tint="#F48FB1" />
 </LinearLayout>

@@ -37,9 +37,16 @@ class MindAnchorActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AndroidBridge(this), "Android")
 
         val openGroundingImmediately = intent.getBooleanExtra("open_grounding", false)
+        val defaultBreathMode = getSharedPreferences("CompanionSettings", Context.MODE_PRIVATE)
+            .getString("default_breathing_mode", "box") ?: "box"
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                val safeMode = if (defaultBreathMode == "478") "478" else "box"
+                view?.evaluateJavascript(
+                    "document.querySelector('.breath-mode-btn[data-pattern=\"$safeMode\"]')?.click();",
+                    null
+                )
                 if (openGroundingImmediately) {
                     view?.evaluateJavascript("if (window.openGrounding) window.openGrounding();", null)
                 }

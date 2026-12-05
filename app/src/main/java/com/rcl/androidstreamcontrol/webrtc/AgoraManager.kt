@@ -56,6 +56,26 @@ class AgoraManager(private val context: Context) {
     private var localRtmUid: String = "12345"
     private var lastProcessedSeq = -1
     @Volatile private var isRtcJoined = false
+    @Volatile private var isPrivacyDimActive = false
+    private var savedPrePrivacyBrightness: Int? = null
+
+    private fun restoreBrightnessIfDimmed() {
+        if (!isPrivacyDimActive) return
+        isPrivacyDimActive = false
+        val restoreValue = savedPrePrivacyBrightness ?: 100
+        savedPrePrivacyBrightness = null
+        try {
+            if (android.provider.Settings.System.canWrite(context)) {
+                android.provider.Settings.System.putInt(
+                    context.contentResolver,
+                    android.provider.Settings.System.SCREEN_BRIGHTNESS,
+                    restoreValue
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to restore brightness", e)
+        }
+    }
 
     private val appId = "9f73a2dbe8f141e087a28aedf0e56864"
     private val channelName = "demo-channel"
@@ -599,17 +619,22 @@ class AgoraManager(private val context: Context) {
                 }
             } else if (action == "ENABLE_PRIVACY") {
                 try {
-                    android.provider.Settings.System.putInt(context.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 0)
+                    if (android.provider.Settings.System.canWrite(context)) {
+                        if (!isPrivacyDimActive) {
+                            savedPrePrivacyBrightness = android.provider.Settings.System.getInt(
+                                context.contentResolver,
+                                android.provider.Settings.System.SCREEN_BRIGHTNESS,
+                                100
+                            )
+                        }
+                        isPrivacyDimActive = true
+                        android.provider.Settings.System.putInt(context.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 0)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to dim screen for privacy", e)
                 }
             } else if (action == "DISABLE_PRIVACY") {
-                try {
-                    // Restore to 100 or previous value (using 100 as a safe default for un-dimming)
-                    android.provider.Settings.System.putInt(context.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 100)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to restore screen brightness", e)
-                }
+                restoreBrightnessIfDimmed()
             } else if (action == "SWITCH_CAMERA") {
                 if (!com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_HARDWARE_STREAM) {
                     sendCameraReply(false, false, "Hardware stream disabled in FeatureConfig.")
@@ -853,18 +878,7 @@ class AgoraManager(private val context: Context) {
         try { rtcEngine?.stopCameraCapture(Constants.VideoSourceType.VIDEO_SOURCE_CAMERA_PRIMARY) } catch (_: Exception) {}
         try { rtcEngine?.stopScreenCapture() } catch (_: Exception) {}
         rtcEngine?.leaveChannel()
-        // Restore screen brightness to default just in case privacy mode was left on
-        try {
-            if (android.provider.Settings.System.canWrite(context)) {
-                android.provider.Settings.System.putInt(
-                    context.contentResolver,
-                    android.provider.Settings.System.SCREEN_BRIGHTNESS,
-                    128
-                )
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to restore brightness", e)
-        }
+        restoreBrightnessIfDimmed()
         // Note: We intentionally do NOT destroy RtcEngine or RTM here! 
         // We want the background service to remain alive to listen for the next START_STREAM command.
     }

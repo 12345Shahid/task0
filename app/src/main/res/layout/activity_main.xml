@@ -4,9 +4,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0A12">
+    android:background="#070508">
 
     <ScrollView
+        android:id="@+id/main_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:fillViewport="true"
@@ -44,10 +45,11 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tv_home_subtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="A safe space for focus &amp; reflection"
-                        android:textColor="#8E8EA8"
+                        android:textColor="#B89AA6"
                         android:textSize="13sp"
                         android:layout_marginTop="2dp" />
                 </LinearLayout>
@@ -57,7 +59,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="🌿 Breathe"
-                    android:textColor="#00E5FF"
+                    android:textColor="#F48FB1"
                     android:textSize="13sp"
                     android:background="@drawable/bg_mood_item"
                     android:paddingHorizontal="14dp"
@@ -93,7 +95,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Tap for next ↻"
-                        android:textColor="#9A7FB0"
+                        android:textColor="#C292A6"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -258,7 +260,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0/0"
-                        android:textColor="#00E5FF"
+                        android:textColor="#F48FB1"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -266,14 +268,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Tasks"
-                        android:textColor="#7A7A96"
+                        android:textColor="#A68B96"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
                     android:layout_width="1dp"
                     android:layout_height="36dp"
-                    android:background="#262638" />
+                    android:background="#3A1525" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -287,7 +289,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0/0"
-                        android:textColor="#7C4DFF"
+                        android:textColor="#E91E63"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -295,14 +297,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Habits"
-                        android:textColor="#7A7A96"
+                        android:textColor="#A68B96"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <View
                     android:layout_width="1dp"
                     android:layout_height="36dp"
-                    android:background="#262638" />
+                    android:background="#3A1525" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -316,7 +318,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="--"
-                        android:textColor="#00E5FF"
+                        android:textColor="#F8BBD0"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -324,7 +326,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Mood"
-                        android:textColor="#7A7A96"
+                        android:textColor="#A68B96"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -371,7 +373,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="CBT Reframe"
-                        android:textColor="#9A9AB0"
+                        android:textColor="#B89AA6"
                         android:textSize="11sp"
                         android:background="@drawable/bg_chip_default"
                         android:paddingHorizontal="10dp"
@@ -383,7 +385,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="✨ 3 Good Things: Name one tiny moment that didn't go wrong today. (tap for another)"
-                    android:textColor="#B39DDB"
+                    android:textColor="#F48FB1"
                     android:textSize="11.5sp"
                     android:background="@drawable/bg_mood_item"
                     android:paddingHorizontal="10dp"
@@ -397,7 +399,7 @@
                     android:background="@drawable/bg_mood_item"
                     android:padding="12dp"
                     android:textColor="#FFFFFF"
-                    android:textColorHint="#5A5A72"
+                    android:textColorHint="#7A5A67"
                     android:hint="What is on your mind right now?"
                     android:gravity="top|start"
                     android:inputType="textMultiLine|textCapSentences"
@@ -460,7 +462,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="No thoughts saved yet today."
-                        android:textColor="#8E8EA8"
+                        android:textColor="#B89AA6"
                         android:textSize="11.5sp"
                         android:maxLines="2"
                         android:ellipsize="end" />
@@ -471,8 +473,8 @@
                         android:layout_height="38dp"
                         android:text="Save"
                         android:textSize="12sp"
-                        android:backgroundTint="#00B4D8"
-                        android:textColor="#0A0A12"
+                        android:backgroundTint="#800020"
+                        android:textColor="#FFFFFF"
                         android:textStyle="bold"
                         android:paddingHorizontal="16dp" />
                 </LinearLayout>
@@ -564,7 +566,7 @@
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:orientation="horizontal"
-        android:background="#12121E"
+        android:background="#0E080D"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
@@ -583,7 +585,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Home"
-                android:textColor="#00E5FF"
+                android:textColor="#F48FB1"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -603,7 +605,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Tasks"
-                android:textColor="#888899"
+                android:textColor="#A68B96"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -623,10 +625,173 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Focus"
-                android:textColor="#888899"
+                android:textColor="#A68B96"
                 android:textSize="10sp" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/nav_settings"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚙️"
+                android:textSize="20sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Settings"
+                android:textColor="#A68B96"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Core 3-Permissions Blocking Gate Overlay -->
+    <LinearLayout
+        android:id="@+id/core_permissions_gate"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#070508"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_affirmation_card"
+            android:orientation="vertical"
+            android:padding="22dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Required Setup (3 Permissions)"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="18dp"
+                android:lineSpacingExtra="3dp"
+                android:text="Please grant all 3 required core permissions to unlock Mood, Journal, Breathing, and Tasks."
+                android:textColor="#D0BAC3"
+                android:textSize="13sp" />
+
+            <!-- Row 1: Accessibility -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="1. Accessibility Service"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tv_core_acc_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="#2D101B"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Required"
+                    android:textColor="#F48FB1"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Row 2: Draw Overlay -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="2. Draw Over Other Apps"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tv_core_overlay_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="#2D101B"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Required"
+                    android:textColor="#F48FB1"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Row 3: Modify System Settings -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="3. Modify System Settings"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tv_core_write_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="#2D101B"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="Required"
+                    android:textColor="#F48FB1"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_grant_core_permissions"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
+                android:backgroundTint="#800020"
+                android:text="Enable Next Required Permission"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

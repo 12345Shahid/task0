@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0A0A0F">
+    android:background="#070508">
 
     <LinearLayout
         android:id="@+id/header_layout"
@@ -13,7 +13,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:background="#151520"
+        android:background="#0E080D"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
@@ -46,7 +46,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#D81B60"
+            android:backgroundTint="#800020"
             android:text="Tasks"
             android:textColor="#FFFFFF" />
             
@@ -55,9 +55,9 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#151520"
+            android:backgroundTint="#120B10"
             android:text="Habits"
-            android:textColor="#888899" />
+            android:textColor="#A68B96" />
     </LinearLayout>
 
     <!-- Zero-Shame Low-Energy Micro-Wins Presets -->
@@ -69,14 +69,14 @@
         android:paddingHorizontal="16dp"
         android:paddingTop="10dp"
         android:paddingBottom="6dp"
-        android:background="#10101A"
+        android:background="#12090F"
         app:layout_constraintTop_toBottomOf="@id/tabs_layout">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="🌱 Quick Micro-Wins (Zero Shame — Start Tiny)"
-            android:textColor="#9A9AB8"
+            android:textColor="#D0BAC3"
             android:textSize="11.5sp"
             android:layout_marginBottom="6dp" />
 
@@ -108,7 +108,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_margin="16dp"
-        android:background="#151520"
+        android:background="#120B10"
         android:padding="4dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
@@ -118,7 +118,7 @@
             android:layout_height="50dp"
             android:layout_weight="1"
             android:hint="Add new item..."
-            android:textColorHint="#555566"
+            android:textColorHint="#8A6D79"
             android:textColor="#FFFFFF"
             android:background="@null"
             android:paddingStart="16dp"
@@ -130,7 +130,7 @@
             android:layout_height="50dp"
             android:background="#00000000"
             android:text="Add"
-            android:textColor="#D81B60"
+            android:textColor="#F48FB1"
             android:textAllCaps="false" />
     </LinearLayout>
 

@@ -1,14 +1,14 @@
 :root {
-    --bg-primary: #0F172A;
-    --bg-secondary: #1E293B;
-    --bg-card: #334155;
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --accent-primary: #3B82F6;
-    --accent-hover: #2563EB;
-    --danger: #EF4444;
-    --danger-hover: #DC2626;
-    --border-color: #475569;
+    --bg-primary: #070508;
+    --bg-secondary: #120B10;
+    --bg-card: #1F0F18;
+    --text-primary: #FBF6F8;
+    --text-secondary: #B89AA6;
+    --accent-primary: #800020;
+    --accent-hover: #A3163B;
+    --danger: #D81B60;
+    --danger-hover: #AD1457;
+    --border-color: #3A1525;
     --radius-lg: 16px;
     --radius-md: 12px;
 }
@@ -50,7 +50,7 @@ header {
 .header-content h1 {
     font-size: 2rem;
     font-weight: 600;
-    background: linear-gradient(90deg, #60A5FA, #A78BFA);
+    background: linear-gradient(90deg, #F48FB1, #C2185B);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }

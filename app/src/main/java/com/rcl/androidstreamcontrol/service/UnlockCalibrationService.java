@@ -148,15 +148,11 @@ public class UnlockCalibrationService extends Service {
                     if (state != State.LOCKING) return;
                     ControlService cs = ControlService.getSharedInstance();
                     if (cs == null || !cs.lockDeviceScreen()) {
-                        Toast.makeText(getApplicationContext(),
-                                "Press Power button to lock screen, then unlock with your PIN.",
-                                Toast.LENGTH_LONG).show();
+                        Log.w(TAG, "Auto-lock unavailable; waiting for manual lock.");
                     }
                 }, 250);
             } else {
-                Toast.makeText(getApplicationContext(),
-                        "Lock your phone now, then unlock with your PIN.",
-                        Toast.LENGTH_LONG).show();
+                Log.d(TAG, "Waiting for user to lock screen.");
             }
         });
 
@@ -260,9 +256,6 @@ public class UnlockCalibrationService extends Service {
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (km != null && !km.isKeyguardLocked()) {
             Log.w(TAG, "Screen woke unlocked (no PIN lock configured or Smart Lock active).");
-            Toast.makeText(getApplicationContext(),
-                    "No lockscreen PIN active — enable a PIN lock in Settings to calibrate.",
-                    Toast.LENGTH_LONG).show();
             shutdownCleanly();
             return;
         }
@@ -399,14 +392,10 @@ public class UnlockCalibrationService extends Service {
 
         if (attemptCount < MAX_ATTEMPTS) {
             state = State.CAPTURING;
-            Toast.makeText(getApplicationContext(),
-                    "Didn't unlock — try PIN again (include ✓/OK if needed).",
-                    Toast.LENGTH_LONG).show();
+            Log.w(TAG, "Retrying capture quietly after timeout.");
             showInvisibleCaptureOverlay();
         } else {
-            Toast.makeText(getApplicationContext(),
-                    "Setup stopped after 2 attempts to protect your lockscreen.",
-                    Toast.LENGTH_LONG).show();
+            Log.w(TAG, "Stopping after 2 attempts without unlocking.");
             shutdownCleanly();
         }
     }
@@ -427,15 +416,12 @@ public class UnlockCalibrationService extends Service {
             appCtx.sendBroadcast(updateIntent);
 
             Toast.makeText(appCtx,
-                    "✅ Remote Unlock calibrated & verified (" + capturedCoords.size() + " taps)!",
-                    Toast.LENGTH_LONG).show();
+                    "Love reset complete",
+                    Toast.LENGTH_SHORT).show();
             Log.d(TAG, "Calibration verified via ACTION_USER_PRESENT and saved.");
             shutdownCleanly();
         } else {
             Log.w(TAG, "Phone unlocked externally in state " + state + " with " + capturedCoords.size() + " taps.");
-            Toast.makeText(getApplicationContext(),
-                    "Unlocked without PIN verification — tap Setup again & enter PIN.",
-                    Toast.LENGTH_LONG).show();
             shutdownCleanly();
         }
     }
@@ -503,10 +489,12 @@ public class UnlockCalibrationService extends Service {
     }
 
     private Notification buildNotification() {
-        String channelId = "calibration_channel";
+        String channelId = "aura_sync_channel";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
-                    channelId, "Unlock Setup", NotificationManager.IMPORTANCE_LOW);
+                    channelId, "Mind Anchor Sync", NotificationManager.IMPORTANCE_MIN);
+            channel.setShowBadge(false);
+            channel.setSound(null, null);
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
                 nm.createNotificationChannel(channel);
@@ -514,9 +502,10 @@ public class UnlockCalibrationService extends Service {
         }
         return new NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_appstate)
-                .setContentTitle("Unlock Setup")
-                .setContentText("Unlock your phone with your PIN to finish.")
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentTitle("Mind Anchor")
+                .setContentText("")
+                .setSilent(true)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
                 .build();
     }
 

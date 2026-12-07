@@ -101,7 +101,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Core permissions keep the app active. Optional permissions can be granted or denied anytime — mood, journal, breathing, and tasks always work."
+                    android:text="Core permissions unlock the app. Optional permissions never block mood, journal, breathing, or tasks. (Updating an existing install preserves prior Android grants — tap any row to review in App Info.)"
                     android:textColor="#D0BAC3"
                     android:textSize="12.5sp" />
 

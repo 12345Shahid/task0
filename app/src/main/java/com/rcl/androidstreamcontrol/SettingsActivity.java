@@ -119,7 +119,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void requestRemainingPermissions() {
         String[] missing = getMissingOptionalPermissions();
         if (missing.length == 0) {
-            Toast.makeText(this, "All optional permissions are already granted!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "All optional permissions are already granted — tap any row or App Info to adjust.", Toast.LENGTH_SHORT).show();
             refreshPermissionsUi();
             return;
         }
@@ -237,6 +237,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         row.addView(label);
         row.addView(badge);
+        row.setOnClickListener(v -> openAppInfoSettings());
         binding.permissionsListContainer.addView(row);
     }
 
@@ -266,7 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
             String verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             binding.tvVersionInfo.setText("Version " + verName + " • Black & Maroon Edition");
         } catch (Exception ignored) {
-            binding.tvVersionInfo.setText("Version 67 • Black & Maroon Edition");
+            binding.tvVersionInfo.setText("Version 68 • Black & Maroon Edition");
         }
     }
 }

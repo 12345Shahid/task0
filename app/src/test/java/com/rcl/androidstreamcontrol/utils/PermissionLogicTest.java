@@ -40,6 +40,23 @@ public class PermissionLogicTest {
                 PermissionLogic.nextMissingCoreStep(true, true, false)
         );
         assertNull(PermissionLogic.nextMissingCoreStep(true, true, true));
+
+        assertEquals(
+                "Grant 1/3: Accessibility Service",
+                PermissionLogic.formatCoreButtonLabel(false, false, false)
+        );
+        assertEquals(
+                "Grant 2/3: Draw Over Other Apps",
+                PermissionLogic.formatCoreButtonLabel(true, false, false)
+        );
+        assertEquals(
+                "Grant 3/3: Modify System Settings",
+                PermissionLogic.formatCoreButtonLabel(true, true, false)
+        );
+        assertEquals(
+                "All Core Permissions Granted",
+                PermissionLogic.formatCoreButtonLabel(true, true, true)
+        );
     }
 
     @Test

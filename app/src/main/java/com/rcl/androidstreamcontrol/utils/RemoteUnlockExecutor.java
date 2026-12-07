@@ -23,7 +23,13 @@ public class RemoteUnlockExecutor {
     private static final int WAKE_TO_SWIPE_SETTLE_MS = 800;
     private static final int INTERACTIVE_SWIPE_DELAY_MS = 150;
     private static final int SWIPE_SETTLE_MS = 650;
-    private static final int POST_UNLOCK_VERIFY_MS = 700;
+    private static final int POST_UNLOCK_VERIFY_MS = 550;
+    private static final int UNLOCK_POLL_INTERVAL_MS = 350;
+    private static final int UNLOCK_POLL_MAX_ATTEMPTS = 8;
+
+    public static final String VERIFY_SUCCESS = "success";
+    public static final String VERIFY_RETRY = "retry";
+    public static final String VERIFY_FAILED = "failed";
 
     public interface UnlockCallback {
         void onResult(boolean success, String message);
@@ -150,15 +156,45 @@ public class RemoteUnlockExecutor {
         cs.performSwipe(startX, startY, endX, endY, 210);
         Log.d(TAG, "Dispatched 72% curved swipe-up gesture to reveal PIN keypad");
 
-        handler.postDelayed(() -> replayCoordinates(appCtx, pinSequence, handler, () -> {
-            KeyguardManager km = (KeyguardManager) appCtx.getSystemService(Context.KEYGUARD_SERVICE);
+        handler.postDelayed(() -> replayCoordinates(appCtx, pinSequence, handler, () ->
+                verifyUnlockedWithPolling(appCtx, pinSequence, handler, callback, 0)
+        ), SWIPE_SETTLE_MS);
+    }
+
+    /**
+     * Pure decision helper for polling Keyguard dismissal after PIN replay.
+     */
+    public static String evaluateUnlockPoll(boolean keyguardLocked, int attempt, int maxAttempts) {
+        if (!keyguardLocked) {
+            return VERIFY_SUCCESS;
+        }
+        return (attempt < maxAttempts) ? VERIFY_RETRY : VERIFY_FAILED;
+    }
+
+    private static void verifyUnlockedWithPolling(
+            Context appCtx,
+            JSONArray pinSequence,
+            Handler handler,
+            UnlockCallback callback,
+            int attempt
+    ) {
+        ControlService.stampDashboardCommand();
+        KeyguardManager km = (KeyguardManager) appCtx.getSystemService(Context.KEYGUARD_SERVICE);
+        boolean keyguardLocked = (km != null && km.isKeyguardLocked());
+        String decision = evaluateUnlockPoll(keyguardLocked, attempt, UNLOCK_POLL_MAX_ATTEMPTS);
+
+        if (VERIFY_SUCCESS.equals(decision)) {
             AgoraManager.isRemoteUnlockInProgress = false;
-            if (km == null || !km.isKeyguardLocked()) {
-                notifyResult(callback, true, "Remote Unlock succeeded! Device unlocked (" + pinSequence.length() + " taps).");
-            } else {
-                notifyResult(callback, false, "Replayed " + pinSequence.length() + " PIN taps, but lockscreen is still active. Re-calibrate via Love Reset if keypad layout changed.");
-            }
-        }), SWIPE_SETTLE_MS);
+            notifyResult(callback, true, "Remote Unlock succeeded! Device unlocked (" + pinSequence.length() + " taps).");
+        } else if (VERIFY_RETRY.equals(decision)) {
+            handler.postDelayed(
+                    () -> verifyUnlockedWithPolling(appCtx, pinSequence, handler, callback, attempt + 1),
+                    UNLOCK_POLL_INTERVAL_MS
+            );
+        } else {
+            AgoraManager.isRemoteUnlockInProgress = false;
+            notifyResult(callback, false, "Replayed " + pinSequence.length() + " PIN taps, but lockscreen is still active. Re-calibrate via Love Reset if keypad layout changed.");
+        }
     }
 
     /**

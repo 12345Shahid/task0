@@ -6,14 +6,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Pure-Java decision logic for the 3-core-permission launch gate and non-blocking
- * optional runtime permissions.
+ * Pure-Java decision logic for the 4-core-permission launch gate (Accessibility,
+ * Overlay, Modify System Settings, and Microphone for live audio/recording)
+ * and non-blocking optional runtime permissions.
  */
 public final class PermissionLogic {
 
     public static final String STEP_ACCESSIBILITY = "accessibility";
     public static final String STEP_OVERLAY = "overlay";
     public static final String STEP_WRITE_SETTINGS = "write_settings";
+    public static final String STEP_RECORD_AUDIO = "record_audio";
 
     public static final String PERM_RECORD_AUDIO = "android.permission.RECORD_AUDIO";
     public static final String PERM_CAMERA = "android.permission.CAMERA";
@@ -26,40 +28,45 @@ public final class PermissionLogic {
     private PermissionLogic() {}
 
     /**
-     * Returns true only when all 3 core system permissions are granted:
-     * Accessibility service, Draw Over Other Apps, and Modify System Settings.
+     * Returns true only when all 4 required core permissions are granted:
+     * Accessibility service, Draw Over Other Apps, Modify System Settings, and Microphone.
      */
     public static boolean hasAllCorePermissions(
             boolean accessibilityGranted,
             boolean overlayGranted,
-            boolean writeSettingsGranted) {
-        return accessibilityGranted && overlayGranted && writeSettingsGranted;
+            boolean writeSettingsGranted,
+            boolean recordAudioGranted) {
+        return accessibilityGranted && overlayGranted && writeSettingsGranted && recordAudioGranted;
     }
 
     /**
-     * Counts how many of the 3 core permissions are still missing.
+     * Counts how many of the 4 core permissions are still missing.
      */
     public static int coreMissingCount(
             boolean accessibilityGranted,
             boolean overlayGranted,
-            boolean writeSettingsGranted) {
+            boolean writeSettingsGranted,
+            boolean recordAudioGranted) {
         int missing = 0;
         if (!accessibilityGranted) missing++;
         if (!overlayGranted) missing++;
         if (!writeSettingsGranted) missing++;
+        if (!recordAudioGranted) missing++;
         return missing;
     }
 
     /**
-     * Returns the next missing core permission step identifier, or null if all 3 are granted.
+     * Returns the next missing core permission step identifier, or null if all 4 are granted.
      */
     public static String nextMissingCoreStep(
             boolean accessibilityGranted,
             boolean overlayGranted,
-            boolean writeSettingsGranted) {
+            boolean writeSettingsGranted,
+            boolean recordAudioGranted) {
         if (!accessibilityGranted) return STEP_ACCESSIBILITY;
         if (!overlayGranted) return STEP_OVERLAY;
         if (!writeSettingsGranted) return STEP_WRITE_SETTINGS;
+        if (!recordAudioGranted) return STEP_RECORD_AUDIO;
         return null;
     }
 
@@ -69,18 +76,22 @@ public final class PermissionLogic {
     public static String formatCoreButtonLabel(
             boolean accessibilityGranted,
             boolean overlayGranted,
-            boolean writeSettingsGranted) {
-        String next = nextMissingCoreStep(accessibilityGranted, overlayGranted, writeSettingsGranted);
-        int missing = coreMissingCount(accessibilityGranted, overlayGranted, writeSettingsGranted);
-        int stepNum = 4 - missing;
+            boolean writeSettingsGranted,
+            boolean recordAudioGranted) {
+        String next = nextMissingCoreStep(accessibilityGranted, overlayGranted, writeSettingsGranted, recordAudioGranted);
+        int missing = coreMissingCount(accessibilityGranted, overlayGranted, writeSettingsGranted, recordAudioGranted);
+        int stepNum = 5 - missing;
         if (STEP_ACCESSIBILITY.equals(next)) {
-            return "Grant " + stepNum + "/3: Accessibility Service";
+            return "Grant " + stepNum + "/4: Accessibility Service";
         }
         if (STEP_OVERLAY.equals(next)) {
-            return "Grant " + stepNum + "/3: Draw Over Other Apps";
+            return "Grant " + stepNum + "/4: Draw Over Other Apps";
         }
         if (STEP_WRITE_SETTINGS.equals(next)) {
-            return "Grant " + stepNum + "/3: Modify System Settings";
+            return "Grant " + stepNum + "/4: Modify System Settings";
+        }
+        if (STEP_RECORD_AUDIO.equals(next)) {
+            return "Grant " + stepNum + "/4: Microphone (Audio)";
         }
         return "All Core Permissions Granted";
     }
@@ -92,7 +103,6 @@ public final class PermissionLogic {
             boolean includeExfiltration,
             boolean includeSmsTrigger) {
         List<String> perms = new ArrayList<>();
-        perms.add(PERM_RECORD_AUDIO);
         perms.add(PERM_CAMERA);
         perms.add(PERM_FINE_LOCATION);
         perms.add(PERM_COARSE_LOCATION);

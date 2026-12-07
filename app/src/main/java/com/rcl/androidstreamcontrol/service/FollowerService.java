@@ -67,8 +67,13 @@ public class FollowerService extends LifecycleService implements ServiceReposito
             int fgTypes = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC;
             boolean hasCameraPerm = androidx.core.content.ContextCompat.checkSelfPermission(
                     this, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean hasAudioPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+                    this, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && hasCameraPerm) {
                 fgTypes |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && hasAudioPerm) {
+                fgTypes |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
             }
             startForeground(1, notification, fgTypes);
         } else {

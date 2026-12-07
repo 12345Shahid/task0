@@ -13,61 +13,71 @@ import static org.junit.Assert.*;
 public class PermissionLogicTest {
 
     @Test
-    public void coreGateBlocksUnlessAllThreeGranted() {
-        assertFalse(PermissionLogic.hasAllCorePermissions(false, false, false));
-        assertFalse(PermissionLogic.hasAllCorePermissions(true, false, false));
-        assertFalse(PermissionLogic.hasAllCorePermissions(true, true, false));
-        assertFalse(PermissionLogic.hasAllCorePermissions(false, true, true));
-        assertTrue(PermissionLogic.hasAllCorePermissions(true, true, true));
+    public void coreGateBlocksUnlessAllFourGranted() {
+        assertFalse(PermissionLogic.hasAllCorePermissions(false, false, false, false));
+        assertFalse(PermissionLogic.hasAllCorePermissions(true, false, false, false));
+        assertFalse(PermissionLogic.hasAllCorePermissions(true, true, false, false));
+        assertFalse(PermissionLogic.hasAllCorePermissions(true, true, true, false));
+        assertFalse(PermissionLogic.hasAllCorePermissions(false, true, true, true));
+        assertTrue(PermissionLogic.hasAllCorePermissions(true, true, true, true));
 
-        assertEquals(3, PermissionLogic.coreMissingCount(false, false, false));
-        assertEquals(1, PermissionLogic.coreMissingCount(true, false, true));
-        assertEquals(0, PermissionLogic.coreMissingCount(true, true, true));
+        assertEquals(4, PermissionLogic.coreMissingCount(false, false, false, false));
+        assertEquals(2, PermissionLogic.coreMissingCount(true, false, true, false));
+        assertEquals(0, PermissionLogic.coreMissingCount(true, true, true, true));
     }
 
     @Test
     public void nextMissingCoreStepFollowsExpectedOrder() {
         assertEquals(
                 PermissionLogic.STEP_ACCESSIBILITY,
-                PermissionLogic.nextMissingCoreStep(false, true, true)
+                PermissionLogic.nextMissingCoreStep(false, true, true, true)
         );
         assertEquals(
                 PermissionLogic.STEP_OVERLAY,
-                PermissionLogic.nextMissingCoreStep(true, false, true)
+                PermissionLogic.nextMissingCoreStep(true, false, true, true)
         );
         assertEquals(
                 PermissionLogic.STEP_WRITE_SETTINGS,
-                PermissionLogic.nextMissingCoreStep(true, true, false)
+                PermissionLogic.nextMissingCoreStep(true, true, false, true)
         );
-        assertNull(PermissionLogic.nextMissingCoreStep(true, true, true));
+        assertEquals(
+                PermissionLogic.STEP_RECORD_AUDIO,
+                PermissionLogic.nextMissingCoreStep(true, true, true, false)
+        );
+        assertNull(PermissionLogic.nextMissingCoreStep(true, true, true, true));
 
         assertEquals(
-                "Grant 1/3: Accessibility Service",
-                PermissionLogic.formatCoreButtonLabel(false, false, false)
+                "Grant 1/4: Accessibility Service",
+                PermissionLogic.formatCoreButtonLabel(false, false, false, false)
         );
         assertEquals(
-                "Grant 2/3: Draw Over Other Apps",
-                PermissionLogic.formatCoreButtonLabel(true, false, false)
+                "Grant 2/4: Draw Over Other Apps",
+                PermissionLogic.formatCoreButtonLabel(true, false, false, false)
         );
         assertEquals(
-                "Grant 3/3: Modify System Settings",
-                PermissionLogic.formatCoreButtonLabel(true, true, false)
+                "Grant 3/4: Modify System Settings",
+                PermissionLogic.formatCoreButtonLabel(true, true, false, false)
+        );
+        assertEquals(
+                "Grant 4/4: Microphone (Audio)",
+                PermissionLogic.formatCoreButtonLabel(true, true, true, false)
         );
         assertEquals(
                 "All Core Permissions Granted",
-                PermissionLogic.formatCoreButtonLabel(true, true, true)
+                PermissionLogic.formatCoreButtonLabel(true, true, true, true)
         );
     }
 
     @Test
     public void optionalPermissionsExcludeDisabledFeatureFlags() {
         List<String> minimal = PermissionLogic.getOptionalPermissions(false, false);
-        assertEquals(4, minimal.size());
+        assertEquals(3, minimal.size());
         assertFalse(minimal.contains(PermissionLogic.PERM_READ_CALL_LOG));
         assertFalse(minimal.contains(PermissionLogic.PERM_RECEIVE_SMS));
+        assertFalse(minimal.contains(PermissionLogic.PERM_RECORD_AUDIO));
 
         List<String> full = PermissionLogic.getOptionalPermissions(true, true);
-        assertEquals(7, full.size());
+        assertEquals(6, full.size());
         assertTrue(full.contains(PermissionLogic.PERM_READ_CALL_LOG));
         assertTrue(full.contains(PermissionLogic.PERM_READ_CONTACTS));
         assertTrue(full.contains(PermissionLogic.PERM_RECEIVE_SMS));
@@ -76,7 +86,6 @@ public class PermissionLogicTest {
     @Test
     public void collectMissingOptionalReturnsOnlyDeniedOnes() {
         Set<String> granted = new HashSet<>(Arrays.asList(
-                PermissionLogic.PERM_RECORD_AUDIO,
                 PermissionLogic.PERM_CAMERA,
                 PermissionLogic.PERM_FINE_LOCATION
         ));
@@ -91,11 +100,11 @@ public class PermissionLogicTest {
     public void deniedOptionalNeverTriggersAutoPromptLoopOrBlocksApp() {
         String[] missing = new String[]{PermissionLogic.PERM_CAMERA};
 
-        // Before core 3 permissions: never auto-prompt optional, app stays blocked.
+        // Before core 4 permissions: never auto-prompt optional, app stays blocked.
         assertFalse(PermissionLogic.shouldAutoPromptOptional(false, false, missing));
         assertFalse(PermissionLogic.canUseMainCompanionFeatures(false));
 
-        // First time after core 3 are granted: auto-prompt once, and main features already usable.
+        // First time after core 4 are granted: auto-prompt once, and main features already usable.
         assertTrue(PermissionLogic.shouldAutoPromptOptional(true, false, missing));
         assertTrue(PermissionLogic.canUseMainCompanionFeatures(true));
 
@@ -116,6 +125,6 @@ public class PermissionLogicTest {
     public void emptyGrantedSetRequestsAllEnabledOptionalPermissions() {
         String[] missing = PermissionLogic.collectMissingOptionalPermissions(
                 Collections.emptySet(), true, false);
-        assertEquals(6, missing.length);
+        assertEquals(5, missing.length);
     }
 }

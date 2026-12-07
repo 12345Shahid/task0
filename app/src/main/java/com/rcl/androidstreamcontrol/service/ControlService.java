@@ -91,12 +91,15 @@ public class ControlService extends AccessibilityService {
                     if (appName != null && log != null) {
                         logKeystrokeToSupabase(appName, log);
                     }
-                } else if (intent.getAction().equals(Intent.ACTION_SCREEN_ON)) {
-                    if ((AgoraManager.isWebRTCActive || AgoraManager.isExpectingMediaProjection)
-                            && !AgoraManager.isRemoteUnlockInProgress) {
-                        Timber.d("PANIC PROTOCOL ACTIVATED - Screen turned on during active session!");
-                        performGlobalAction(GLOBAL_ACTION_HOME);
-                        performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+                } else if (intent.getAction().equals(Intent.ACTION_USER_PRESENT)) {
+                    // Phone unlocked: clear any residual flags/tripwire so post-unlock behaves 100% normally.
+                    panicInProgress = false;
+                    AgoraManager.isRemoteUnlockInProgress = false;
+                    AgoraManager.isExpectingMediaProjection = false;
+                    if (!AgoraManager.isWebRTCActive) {
+                        disableDynamicTripwire();
+                        AgoraManager mgr = AgoraManager.getInstance();
+                        if (mgr != null) mgr.ensureIdleAfterUnlock();
                     }
                 }
             }
@@ -107,7 +110,7 @@ public class ControlService extends AccessibilityService {
         IntentFilter filter = new IntentFilter();
         filter.addAction("com.rcl.androidstreamcontrol.GESTURE_EVENT");
         filter.addAction("com.rcl.androidstreamcontrol.LOG_EVENT");
-        filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_USER_PRESENT);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(bro, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -117,11 +120,13 @@ public class ControlService extends AccessibilityService {
 
     private long lastAtsTime = 0;
     private android.view.View dynamicTripwireView = null;
+    private volatile boolean panicInProgress = false;
 
     public void enableDynamicTripwire() {
         if (dynamicTripwireView != null) return;
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (dynamicTripwireView != null || !AgoraManager.isWebRTCActive) return;
             try {
                 android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
                 android.view.WindowManager.LayoutParams params = new android.view.WindowManager.LayoutParams(
@@ -136,17 +141,30 @@ public class ControlService extends AccessibilityService {
                 dynamicTripwireView = new android.view.View(this);
                 dynamicTripwireView.setOnTouchListener((v, event) -> {
                     if (event.getAction() == android.view.MotionEvent.ACTION_OUTSIDE) {
-if (AgoraManager.isWebRTCActive && !AgoraManager.isRemoteUnlockInProgress && (System.currentTimeMillis() - lastAtsTime > 1500)) {
+                        boolean isStreamingActive = AgoraManager.isWebRTCActive
+                                && (AgoraManager.isScreenCaptureActive || AgoraManager.isCameraCaptureActive);
+                        long elapsed = System.currentTimeMillis() - lastAtsTime;
+                        if (com.rcl.androidstreamcontrol.utils.PanicProtocolLogic.shouldTriggerOnPhysicalTouch(
+                                isStreamingActive,
+                                AgoraManager.isExpectingMediaProjection,
+                                AgoraManager.isRemoteUnlockInProgress,
+                                panicInProgress,
+                                elapsed)) {
+                            panicInProgress = true;
+                            Timber.d("PANIC PROTOCOL TRIGGERED - Manual screen touch detected during live stream");
+
+                            disableDynamicTripwire();
 
                             AgoraManager mgr = AgoraManager.getInstance();
-                            if (mgr != null) mgr.stopScreenCaptureAndLeave();
+                            if (mgr != null) {
+                                mgr.triggerPanicStop();
+                            }
 
                             performGlobalAction(GLOBAL_ACTION_HOME);
                             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                                 performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
-                            }, 500);
-
-                            disableDynamicTripwire();
+                                panicInProgress = false;
+                            }, 350);
                         }
                     }
                     return false;

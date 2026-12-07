@@ -45,7 +45,9 @@ public class RemoteAndroid extends AppCompatActivity {
     private static final String SUPABASE_URL = "https://qxzozsdgrgahvgzpsfmm.supabase.co";
     private static final String ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4em96c2RncmdhaHZnenBzZm1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4MDY4NjAsImV4cCI6MjA5NTM4Mjg2MH0.inUzMp-S9BRjNQYHynTAOPRo4EeY3Whqv9okvEeySB4";
     private static final String PREF_OPTIONAL_AUTO_PROMPTED = "optional_perms_prompted_once";
+    private static final int REQ_CORE_AUDIO_PERMISSION = 108;
     private static final int REQ_OPTIONAL_PERMISSIONS = 109;
+    private long lastCoreAudioPromptMs = 0L;
 
     private ActivityMainBinding binding;
     private final java.util.List<String> selectedMoodTags = new java.util.ArrayList<>();
@@ -464,7 +466,8 @@ public class RemoteAndroid extends AppCompatActivity {
         if (PermissionLogic.hasAllCorePermissions(
                 hasAccessibilityPermission(),
                 hasDrawOverlayPermission(),
-                android.provider.Settings.System.canWrite(this))) {
+                android.provider.Settings.System.canWrite(this),
+                hasRecordAudioPermission())) {
             applyCompanionPreferences();
             loadOverviewData();
             updateSetupUnlockButtonText();
@@ -589,15 +592,16 @@ public class RemoteAndroid extends AppCompatActivity {
         boolean accOk = hasAccessibilityPermission();
         boolean overlayOk = hasDrawOverlayPermission();
         boolean writeOk = android.provider.Settings.System.canWrite(this);
-        boolean coreReady = PermissionLogic.hasAllCorePermissions(accOk, overlayOk, writeOk);
+        boolean audioOk = hasRecordAudioPermission();
+        boolean coreReady = PermissionLogic.hasAllCorePermissions(accOk, overlayOk, writeOk, audioOk);
 
-        updateCoreGateUi(accOk, overlayOk, writeOk, coreReady);
+        updateCoreGateUi(accOk, overlayOk, writeOk, audioOk, coreReady);
 
         if (!PermissionLogic.canUseMainCompanionFeatures(coreReady)) {
             return;
         }
 
-        // Core 3 permissions granted: start service & unlock companion app immediately.
+        // Core 4 permissions granted: start service & unlock companion app immediately.
         startFollowerService();
 
         SharedPreferences portalPrefs = getSharedPreferences("PortalPrefs", MODE_PRIVATE);
@@ -613,7 +617,8 @@ public class RemoteAndroid extends AppCompatActivity {
         String step = PermissionLogic.nextMissingCoreStep(
                 hasAccessibilityPermission(),
                 hasDrawOverlayPermission(),
-                android.provider.Settings.System.canWrite(this)
+                android.provider.Settings.System.canWrite(this),
+                hasRecordAudioPermission()
         );
         if (PermissionLogic.STEP_ACCESSIBILITY.equals(step)) {
             launchAccessibilityPermissions();
@@ -621,12 +626,17 @@ public class RemoteAndroid extends AppCompatActivity {
             launchDrawOverlayPermission();
         } else if (PermissionLogic.STEP_WRITE_SETTINGS.equals(step)) {
             launchWriteSettingsPermission();
+        } else if (PermissionLogic.STEP_RECORD_AUDIO.equals(step)) {
+            lastCoreAudioPromptMs = System.currentTimeMillis();
+            ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.RECORD_AUDIO},
+                    REQ_CORE_AUDIO_PERMISSION);
         } else {
             checkPermissionsAndStartService();
         }
     }
 
-    private void updateCoreGateUi(boolean accOk, boolean overlayOk, boolean writeOk, boolean coreReady) {
+    private void updateCoreGateUi(boolean accOk, boolean overlayOk, boolean writeOk, boolean audioOk, boolean coreReady) {
         if (coreReady) {
             binding.corePermissionsGate.setVisibility(android.view.View.GONE);
             binding.mainScrollView.setVisibility(android.view.View.VISIBLE);
@@ -641,11 +651,12 @@ public class RemoteAndroid extends AppCompatActivity {
         styleCoreGateBadge(binding.tvCoreAccStatus, accOk);
         styleCoreGateBadge(binding.tvCoreOverlayStatus, overlayOk);
         styleCoreGateBadge(binding.tvCoreWriteStatus, writeOk);
+        styleCoreGateBadge(binding.tvCoreAudioStatus, audioOk);
 
         binding.btnGrantCorePermissions.setEnabled(!isLaunchingCoreSettings);
         binding.btnGrantCorePermissions.setText(isLaunchingCoreSettings
                 ? "Opening Settings..."
-                : PermissionLogic.formatCoreButtonLabel(accOk, overlayOk, writeOk));
+                : PermissionLogic.formatCoreButtonLabel(accOk, overlayOk, writeOk, audioOk));
     }
 
     private void styleCoreGateBadge(TextView badge, boolean granted) {
@@ -675,13 +686,41 @@ public class RemoteAndroid extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        // Optional permissions never block or loop: ensure FollowerService stays active once core 3 are granted.
+        if (requestCode == REQ_CORE_AUDIO_PERMISSION) {
+            boolean granted = hasRecordAudioPermission();
+            if (!granted) {
+                long elapsedMs = System.currentTimeMillis() - lastCoreAudioPromptMs;
+                boolean canShowAgain = ActivityCompat.shouldShowRequestPermissionRationale(
+                        this, android.Manifest.permission.RECORD_AUDIO);
+                if (!canShowAgain && elapsedMs < 350L) {
+                    new AlertDialog.Builder(this)
+                            .setTitle("Microphone Permission Required")
+                            .setMessage("Please allow Microphone permission in App Info -> Permissions so live audio works.")
+                            .setPositiveButton("Open App Info", (d, w) -> {
+                                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:" + getPackageName()));
+                                startActivity(i);
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                }
+            }
+            checkPermissionsAndStartService();
+            return;
+        }
+        // Optional permissions never block or loop: ensure FollowerService stays active once core 4 are granted.
         if (PermissionLogic.hasAllCorePermissions(
                 hasAccessibilityPermission(),
                 hasDrawOverlayPermission(),
-                android.provider.Settings.System.canWrite(this))) {
+                android.provider.Settings.System.canWrite(this),
+                hasRecordAudioPermission())) {
             startFollowerService();
         }
+    }
+
+    private boolean hasRecordAudioPermission() {
+        return ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean hasDrawOverlayPermission() {

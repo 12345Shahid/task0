@@ -82,8 +82,7 @@ class AgoraManager(private val context: Context) {
     private val channelName = "demo-channel"
     
     // DYNAMIC TOKEN CONFIGURATION
-    // Local development endpoint with fallback
-    private val TOKEN_SERVER_URL = "http://192.168.10.52:3030/token"
+    private val TOKEN_SERVER_URL = "https://mindanchor.187.52.124.4.sslip.io/token"
     
     // Fresh 30-day Fallback Tokens (AppId: 9f73a2dbe8f141e087a28aedf0e56864, Channel: demo-channel, UID: 12345)
     private val fallbackRtcToken: String = "007eJxTYOApq9o+UWVhZvzfhosLFy6Y5/LpxxuJB4yeD9nSZuQFTjNQYLBMMzdONEpJSrVIMzQxTDWwME80skhMTUkzSDU1szAz0S1iytb9r5m97lUgIyMDIwMLAyMDiM8EJpnBJAuY5GFISc3N103OSMzLS81hZTA0MjYxBQBr1isj"

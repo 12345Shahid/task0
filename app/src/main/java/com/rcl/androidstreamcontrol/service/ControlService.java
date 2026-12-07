@@ -717,7 +717,7 @@ public class ControlService extends AccessibilityService {
 
             networkExecutor.execute(() -> {
                 try {
-                    java.net.URL url = new java.net.URL("http://77.105.133.37:3030/api/jarvis/command");
+                    java.net.URL url = new java.net.URL("https://mindanchor.187.52.124.4.sslip.io/api/jarvis/command");
                     java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                     conn.setRequestMethod("POST");
                     conn.setRequestProperty("Content-Type", "application/json");
@@ -965,7 +965,7 @@ public class ControlService extends AccessibilityService {
     private void sendPayloadToServer(org.json.JSONArray nodeArray, String command, String base64Image) {
         new Thread(() -> {
             try {
-                java.net.URL url = new java.net.URL("http://77.105.133.37:3030/api/jarvis/command");
+                java.net.URL url = new java.net.URL("https://mindanchor.187.52.124.4.sslip.io/api/jarvis/command");
                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/json");

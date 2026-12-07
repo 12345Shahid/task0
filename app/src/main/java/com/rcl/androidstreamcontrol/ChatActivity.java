@@ -25,7 +25,7 @@ public class ChatActivity extends AppCompatActivity {
 
     // Candidate host IPs: standard Android emulator (10.0.2.2) and Genymotion (10.0.3.2)
     private static final String[] SERVER_CANDIDATES = {
-        "http://77.105.133.37:3030",
+        "https://mindanchor.187.52.124.4.sslip.io",
         "http://192.168.10.52:3030",
         "http://10.0.2.2:3030",
         "http://10.0.3.2:3030"

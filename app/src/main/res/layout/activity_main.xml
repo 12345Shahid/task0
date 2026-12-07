@@ -110,6 +110,100 @@
                     android:layout_marginTop="6dp" />
             </LinearLayout>
 
+            <!-- 0.5 Quotes Section (Every 6 Hours • 4/Day • Resets Next Day) -->
+            <LinearLayout
+                android:id="@+id/card_love_quotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_affirmation_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="💌 Quotes"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/quotes_countdown_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="#2D101B"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="Every 6h"
+                        android:textColor="#F48FB1"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Active 6-Hour Quote -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_mood_item_selected"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/quote_current_window"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="NOW • 6:00 PM – 12:00 AM"
+                        android:textColor="#F48FB1"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="6dp" />
+
+                    <TextView
+                        android:id="@+id/quote_current_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Loading today's love quote..."
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:lineSpacingExtra="3dp" />
+
+                    <TextView
+                        android:id="@+id/quote_current_author"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="— For You"
+                        android:textColor="#D0BAC3"
+                        android:textSize="11.5sp"
+                        android:gravity="end"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/quotes_earlier_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Earlier Today"
+                    android:textColor="#A68B96"
+                    android:textSize="11.5sp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="6dp" />
+
+                <LinearLayout
+                    android:id="@+id/quotes_earlier_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- 1. Quick Mood Check-in + Activity Tags + 7-Day Strip Card -->
             <LinearLayout
                 android:layout_width="match_parent"

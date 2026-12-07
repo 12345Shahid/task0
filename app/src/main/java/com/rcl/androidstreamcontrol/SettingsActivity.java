@@ -267,7 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
             String verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             binding.tvVersionInfo.setText("Version " + verName + " • Black & Maroon Edition");
         } catch (Exception ignored) {
-            binding.tvVersionInfo.setText("Version 69 • Black & Maroon Edition");
+            binding.tvVersionInfo.setText("Version 70 • Black & Maroon Edition");
         }
     }
 }

@@ -11,8 +11,8 @@ android {
         applicationId "com.rcl.androidstreamcontrol"
         minSdk 24
         targetSdk 34
-        versionCode 203
-        versionName "69"
+        versionCode 204
+        versionName "70"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 

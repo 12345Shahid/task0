@@ -56,6 +56,21 @@ public class RemoteAndroid extends AppCompatActivity {
     private boolean isLaunchingCoreSettings = false;
     private boolean hasTriggeredPostGateTasks = false;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable quoteRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing() && PermissionLogic.hasAllCorePermissions(
+                    hasAccessibilityPermission(),
+                    hasDrawOverlayPermission(),
+                    android.provider.Settings.System.canWrite(RemoteAndroid.this),
+                    hasRecordAudioPermission())) {
+                renderLoveQuotesSection();
+                com.rcl.androidstreamcontrol.utils.LoveQuotesStore.syncAndRecordCurrentSlot(
+                        RemoteAndroid.this, RemoteAndroid.this::renderLoveQuotesSection);
+                uiHandler.postDelayed(this, 60000L);
+            }
+        }
+    };
     private final Runnable resetCoreButtonRunnable = () -> {
         isLaunchingCoreSettings = false;
         if (!isFinishing() && binding != null && binding.btnGrantCorePermissions != null) {
@@ -455,10 +470,17 @@ public class RemoteAndroid extends AppCompatActivity {
         }).start();
     }
     @Override
+    protected void onPause() {
+        uiHandler.removeCallbacks(quoteRefreshRunnable);
+        super.onPause();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         isLaunchingCoreSettings = false;
         uiHandler.removeCallbacks(resetCoreButtonRunnable);
+        uiHandler.removeCallbacks(quoteRefreshRunnable);
         if (binding.btnGrantCorePermissions != null) {
             binding.btnGrantCorePermissions.setEnabled(true);
         }
@@ -469,12 +491,82 @@ public class RemoteAndroid extends AppCompatActivity {
                 android.provider.Settings.System.canWrite(this),
                 hasRecordAudioPermission())) {
             applyCompanionPreferences();
+            renderLoveQuotesSection();
+            com.rcl.androidstreamcontrol.utils.LoveQuotesStore.syncAndRecordCurrentSlot(
+                    this, this::renderLoveQuotesSection);
+            uiHandler.postDelayed(quoteRefreshRunnable, 60000L);
             loadOverviewData();
             updateSetupUnlockButtonText();
             highlightCurrentMood();
             renderMoodHistoryStrip();
             loadLatestJournalThought();
             schedulePostGateTasksOnce();
+        }
+    }
+
+    private void renderLoveQuotesSection() {
+        if (binding == null || binding.quoteCurrentText == null) return;
+
+        com.rcl.androidstreamcontrol.utils.QuoteScheduleLogic.DailyQuoteSchedule schedule =
+                com.rcl.androidstreamcontrol.utils.LoveQuotesStore.getTodaySchedule(this);
+
+        if (schedule.currentQuote != null) {
+            binding.quoteCurrentWindow.setText("NOW • " + schedule.currentQuote.windowLabel);
+            binding.quoteCurrentText.setText("\"" + schedule.currentQuote.text + "\"");
+            binding.quoteCurrentAuthor.setText(schedule.currentQuote.authorTag);
+        }
+
+        int slotNumber = schedule.currentPeriod + 1;
+        binding.quotesCountdownBadge.setText(
+                com.rcl.androidstreamcontrol.utils.LoveQuotesStore.getCountdownText() + " • " + slotNumber + "/4"
+        );
+
+        binding.quotesEarlierContainer.removeAllViews();
+        if (schedule.earlierToday.isEmpty()) {
+            binding.quotesEarlierLabel.setText("Earlier Today");
+            TextView emptyTv = new TextView(this);
+            emptyTv.setText("First quote of the day — later quotes today will stay below until midnight.");
+            emptyTv.setTextColor(0xFFA68B96);
+            emptyTv.setTextSize(12f);
+            emptyTv.setPadding(dp(12), dp(10), dp(12), dp(10));
+            emptyTv.setBackgroundResource(R.drawable.bg_mood_item);
+            binding.quotesEarlierContainer.addView(emptyTv);
+            return;
+        }
+
+        binding.quotesEarlierLabel.setText("Earlier Today (" + schedule.earlierToday.size() + ") — resets tomorrow");
+        for (com.rcl.androidstreamcontrol.utils.QuoteScheduleLogic.QuoteItem item : schedule.earlierToday) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.VERTICAL);
+            row.setBackgroundResource(R.drawable.bg_mood_item);
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dp(8));
+            row.setLayoutParams(lp);
+
+            TextView winTv = new TextView(this);
+            winTv.setText(item.windowLabel);
+            winTv.setTextColor(0xFFB89AA6);
+            winTv.setTextSize(10.5f);
+
+            TextView qTv = new TextView(this);
+            qTv.setText("\"" + item.text + "\"");
+            qTv.setTextColor(0xFFEAE2E6);
+            qTv.setTextSize(13f);
+            qTv.setPadding(0, dp(3), 0, dp(3));
+
+            TextView aTv = new TextView(this);
+            aTv.setText(item.authorTag);
+            aTv.setTextColor(0xFFA68B96);
+            aTv.setTextSize(11f);
+            aTv.setGravity(android.view.Gravity.END);
+
+            row.addView(winTv);
+            row.addView(qTv);
+            row.addView(aTv);
+            binding.quotesEarlierContainer.addView(row);
         }
     }
 
